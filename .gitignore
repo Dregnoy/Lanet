@@ -10,8 +10,6 @@ trhub/tl/
 kraptor-bridge/cache/
 kraptor-bridge/tx/
 cs-host/cache/
-cs-host/lib/
-cs-host/tools/
 *.zip
 *.apk
 run-loop-*.ps1

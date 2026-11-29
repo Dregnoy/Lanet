@@ -38,16 +38,42 @@ jobs:
             https://github.com/nodejs-mobile/nodejs-mobile/releases/download/v18.20.4/nodejs-mobile-v18.20.4-android.zip
           unzip -q /tmp/nodejs-mobile.zip -d android-app/app/libnode
 
+      - name: Download FFmpeg & ffprobe Android binaries
+        run: |
+          for ABI in arm64-v8a armeabi-v7a; do
+            mkdir -p "/tmp/ff-$ABI" "android-app/app/src/main/jniLibs/$ABI"
+            curl -fsSL -o "/tmp/ff-$ABI.zip" \
+              "https://github.com/husen-hn/ffmpeg-android-binary/releases/download/v2.0.0/${ABI}.zip"
+            unzip -q "/tmp/ff-$ABI.zip" -d "/tmp/ff-$ABI"
+            FFMPEG_BIN="$(find "/tmp/ff-$ABI" -type f -name 'ffmpeg' | head -n 1)"
+            FFPROBE_BIN="$(find "/tmp/ff-$ABI" -type f -name 'ffprobe' | head -n 1)"
+            [ -n "$FFMPEG_BIN" ] && cp "$FFMPEG_BIN" "android-app/app/src/main/jniLibs/$ABI/libffmpeg.so"
+            [ -n "$FFPROBE_BIN" ] && cp "$FFPROBE_BIN" "android-app/app/src/main/jniLibs/$ABI/libffprobe.so"
+            find "/tmp/ff-$ABI" -type f -name '*.so*' -exec cp {} "android-app/app/src/main/jniLibs/$ABI/" \; || true
+          done
+
+      - name: Download OpenJDK JRE 17 for Android (arm64)
+        run: |
+          mkdir -p /tmp/jre17 "android-app/app/src/main/assets/jre17" "android-app/app/src/main/jniLibs/arm64-v8a"
+          curl -fsSL -o /tmp/jre17.tar.xz \
+            "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre17-20220817/jre17-arm64-20220817-release.tar.xz"
+          tar -xJf /tmp/jre17.tar.xz -C /tmp/jre17
+          JAVA_BIN="$(find /tmp/jre17 -type f -path '*/bin/java' | head -n 1)"
+          JRE_ROOT="$(dirname "$(dirname "$JAVA_BIN")")"
+          cp -r "$JRE_ROOT"/. "android-app/app/src/main/assets/jre17/"
+          cp "$JAVA_BIN" "android-app/app/src/main/jniLibs/arm64-v8a/libcsjava.so"
+
       - name: Stage Lanettirr services into Android assets
         run: |
           DEST="android-app/app/src/main/assets/lanettirr"
           rm -rf "$DEST"
           mkdir -p "$DEST"
           cp android-app/android-bootstrap.mjs "$DEST/android-bootstrap.mjs"
-          cp -r egress kraptor-bridge trhub mega-bridge unified "$DEST/"
+          cp -r egress kraptor-bridge trhub mega-bridge unified cs-host "$DEST/"
           rm -rf "$DEST/trhub/speed.json" "$DEST/trhub/provstat.json" "$DEST/trhub/hub.log" \
                  "$DEST/kraptor-bridge/cache" "$DEST/kraptor-bridge/tx" \
-                 "$DEST/mega-bridge/saved-config.json" "$DEST/mega-bridge/blacklist.json"
+                 "$DEST/mega-bridge/saved-config.json" "$DEST/mega-bridge/blacklist.json" \
+                 "$DEST/cs-host/cache" "$DEST/cs-host/host.log" "$DEST/cs-host"/*.cs3 "$DEST/cs-host"/*.jar
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

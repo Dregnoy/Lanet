@@ -6,6 +6,16 @@ import fs from 'node:fs';
 const rootDir = path.dirname(new URL(import.meta.url).pathname);
 const portArg = Number(process.argv[2] || 17410);
 const megaPort = Number.isFinite(portArg) && portArg > 0 ? portArg : 17410;
+const ffmpegArg = process.argv[3] || '';
+const ffprobeArg = process.argv[4] || '';
+
+if (ffmpegArg && fs.existsSync(ffmpegArg)) {
+  process.env.FFMPEG_PATH = ffmpegArg;
+}
+if (ffprobeArg && fs.existsSync(ffprobeArg)) {
+  process.env.FFPROBE_PATH = ffprobeArg;
+  process.env.MEGA_FFPROBE = ffprobeArg;
+}
 
 process.env.HOME = process.env.HOME || rootDir;
 process.env.IS_TERMUX = '1';
@@ -29,7 +39,7 @@ process.env.NU_CONC = process.env.NU_CONC || '8';
 process.env.TRHUB_PREFETCH = '0';
 process.env.TRHUB_SPEED_PROBE = '0';
 process.env.EGRESS_CACHE_MB = '16';
-process.env.MEGA_FFPROBE_CONC = '1';
+process.env.MEGA_FFPROBE_CONC = '2';
 
 const logDir = path.join(rootDir, '.runtime', 'logs');
 fs.mkdirSync(logDir, { recursive: true });
@@ -50,7 +60,7 @@ process.on('unhandledRejection', (err) => {
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function boot() {
-  logMsg('Booting Lanettirr embedded services on port ' + megaPort);
+  logMsg('Booting Lanettirr services on port ' + megaPort + ' ffprobe=' + (process.env.FFPROBE_PATH || 'none'));
 
   try {
     await import(pathToFileURL(path.join(rootDir, 'egress', 'egress.mjs')).href);

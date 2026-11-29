@@ -23,16 +23,19 @@ class LanettirrNodeService : Service() {
         const val EXTRA_PORT = "port"
         private const val CHANNEL_ID = "lanettirr_node_channel"
         private const val NOTIF_ID = 17410
-        private const val ASSET_VERSION = "2.1.9-1"
+        private const val ASSET_VERSION = "2.1.9-2"
     }
 
     @Volatile
     private var started = false
+    @Volatile
+    private var csHostProcess: java.lang.Process? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            try { csHostProcess?.destroyForcibly() } catch (_: Throwable) {}
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             Process.killProcess(Process.myPid())
@@ -46,19 +49,92 @@ class LanettirrNodeService : Service() {
             started = true
             Thread {
                 try {
-                    val appDir = prepareAssets()
+                    val appDir = prepareAssets("lanettirr", preserveUserConfig = true)
+                    val jreDir = prepareAssets("jre17", preserveUserConfig = false)
+                    startCsHostIfAvailable(appDir, jreDir)
+
+                    val nativeDir = applicationInfo.nativeLibraryDir
+                    val ffmpegPath = File(nativeDir, "libffmpeg.so").takeIf { it.exists() }?.absolutePath ?: ""
+                    val ffprobePath = File(nativeDir, "libffprobe.so").takeIf { it.exists() }?.absolutePath ?: ""
                     val bootstrap = File(appDir, "android-bootstrap.mjs")
                     NodeBridge.startNodeWithArguments(
-                        arrayOf("node", bootstrap.absolutePath, port.toString())
+                        arrayOf("node", bootstrap.absolutePath, port.toString(), ffmpegPath, ffprobePath)
                     )
                 } catch (_: Throwable) {
                 } finally {
+                    try { csHostProcess?.destroyForcibly() } catch (_: Throwable) {}
                     stopSelf()
                 }
             }.start()
         }
 
         return START_STICKY
+    }
+
+    private fun startCsHostIfAvailable(appDir: File, jreDir: File) {
+        val nativeDir = applicationInfo.nativeLibraryDir
+        val javaBin = File(nativeDir, "libcsjava.so")
+        val csDir = File(appDir, "cs-host")
+        if (!javaBin.exists() || !jreDir.exists() || !File(csDir, "lib/cs-app.jar").exists()) {
+            return
+        }
+        try {
+            val cp = listOf(
+                "out",
+                "lib/builtins",
+                "lib/okhttp-jvm.jar",
+                "lib/kotlin-reflect.jar",
+                "lib/cryptography-provider-jdk-jvm.jar",
+                "lib/cryptography-provider-optimal-jvm.jar",
+                "lib/cryptography-core-jvm.jar",
+                "lib/cryptography-provider-base-jvm.jar",
+                "lib/cryptography-random-jvm.jar",
+                "lib/cryptography-serialization-asn1-jvm.jar",
+                "lib/cryptography-serialization-asn1-modules-jvm.jar",
+                "lib/cryptography-serialization-pem-jvm.jar",
+                "lib/cryptography-bigint-jvm.jar",
+                "lib/cs-app.jar",
+                "lib/android.jar"
+            ).joinToString(":") { File(csDir, it).absolutePath }
+
+            val libDirs = listOf(
+                File(jreDir, "lib").absolutePath,
+                File(jreDir, "lib/jli").absolutePath,
+                File(jreDir, "lib/server").absolutePath,
+                nativeDir
+            ).joinToString(":")
+
+            val pb = ProcessBuilder(
+                javaBin.absolutePath,
+                "-Djava.home=${jreDir.absolutePath}",
+                "-Xms32m",
+                "-Xmx192m",
+                "-XX:+UseSerialGC",
+                "-XX:MaxHeapFreeRatio=20",
+                "-XX:MinHeapFreeRatio=10",
+                "-XX:MaxMetaspaceSize=224m",
+                "-XX:MaxMetaspaceFreeRatio=30",
+                "-XX:MinMetaspaceFreeRatio=10",
+                "-XX:ReservedCodeCacheSize=48m",
+                "-XX:CompressedClassSpaceSize=48m",
+                "-cp", cp,
+                "Host"
+            )
+            pb.directory(csDir)
+            val env = pb.environment()
+            env["JAVA_HOME"] = jreDir.absolutePath
+            env["LD_LIBRARY_PATH"] = libDirs
+            env["BB_PORT"] = "7200"
+            env["BB_DEX2JAR"] = File(csDir, "tools/dex-tools-v2.4").absolutePath
+            env["IS_TERMUX"] = "1"
+            env["IS_LOW_MEM"] = "1"
+            env["MALLOC_ARENA_MAX"] = "2"
+            val logFile = File(csDir, "host.log")
+            pb.redirectErrorStream(true)
+            pb.redirectOutput(ProcessBuilder.Redirect.appendTo(logFile))
+            csHostProcess = pb.start()
+        } catch (_: Throwable) {
+        }
     }
 
     private fun startForegroundNotification(port: Int) {
@@ -100,23 +176,24 @@ class LanettirrNodeService : Service() {
         }
     }
 
-    private fun prepareAssets(): File {
-        val targetRoot = File(filesDir, "lanettirr")
+    private fun prepareAssets(assetFolder: String, preserveUserConfig: Boolean): File {
+        val targetRoot = File(filesDir, assetFolder)
         val marker = File(targetRoot, ".asset-version")
         if (marker.exists() && marker.readText().trim() == ASSET_VERSION) {
             return targetRoot
         }
         targetRoot.mkdirs()
-        copyAssetFolder("lanettirr", targetRoot)
+        copyAssetFolder(assetFolder, targetRoot, preserveUserConfig)
         marker.writeText(ASSET_VERSION)
         return targetRoot
     }
 
-    private fun copyAssetFolder(assetPath: String, destDir: File) {
+    private fun copyAssetFolder(assetPath: String, destDir: File, preserveUserConfig: Boolean) {
         val list = assets.list(assetPath) ?: return
         if (list.isEmpty()) {
-            // Single file
-            val preserve = (destDir.name == "saved-config.json" || destDir.name == "blacklist.json") && destDir.exists()
+            val preserve = preserveUserConfig &&
+                (destDir.name == "saved-config.json" || destDir.name == "blacklist.json") &&
+                destDir.exists()
             if (preserve) return
             destDir.parentFile?.mkdirs()
             assets.open(assetPath).use { input ->
@@ -128,7 +205,7 @@ class LanettirrNodeService : Service() {
         }
         destDir.mkdirs()
         for (item in list) {
-            copyAssetFolder("$assetPath/$item", File(destDir, item))
+            copyAssetFolder("$assetPath/$item", File(destDir, item), preserveUserConfig)
         }
     }
 }

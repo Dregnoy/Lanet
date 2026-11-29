@@ -27,7 +27,7 @@
     <string name="port_invalid">Geçerli bir port girin (1-65535)</string>
 
     <string name="section_info">Bilgi</string>
-    <string name="info_note">Bu uygulama dahili Node.js motorunu kullanır; Termux gerektirmez. Başlat düğmesine bastıktan sonra yukarıdaki adresleri Nuvio veya Stremio uygulamasına ekleyebilirsiniz.</string>
+    <string name="info_note">Bu uygulama dahili Node.js, FFmpeg/ffprobe ve OpenJDK 17 (cs-host) motorlarını kendi içinde barındırır; Termux gerektirmez. Başlat düğmesine bastıktan sonra yukarıdaki adresleri Nuvio, Stremio veya CloudStream uygulamasına ekleyebilirsiniz.</string>
 
     <string name="notif_channel_name">Lanettirr Arka Plan Servisi</string>
     <string name="notif_running">Yerel sunucu çalışıyor (127.0.0.1:%1$d)</string>
