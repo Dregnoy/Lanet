@@ -1,0 +1,169 @@
+<div align="center">
+  <a href="https://github.com/0mamiis/lanettirr">
+    <img src="docs/logo.png" alt="Lanettirr" width="112" height="112" />
+  </a>
+
+  <h1>Lanettirr</h1>
+
+  <p>
+    <strong>Self-hosted, torrent-free VOD hub</strong> for <strong>Nuvio</strong>, <strong>CloudStream</strong> &amp; <strong>Stremio</strong>
+  </p>
+
+  <p>
+    <img src="https://img.shields.io/badge/Languages-46-0284c7?style=flat-square&labelColor=0f172a" alt="46 Languages" />
+    <img src="https://img.shields.io/badge/Repos-125_(43_TR)-d97706?style=flat-square&labelColor=0f172a" alt="125 Repos (43 TR)" />
+    <img src="https://img.shields.io/badge/Sources-449_TR_+_171_EN-7c3aed?style=flat-square&labelColor=0f172a" alt="449 TR + 171 EN Sources" />
+    <img src="https://img.shields.io/badge/Badges-218-e11d48?style=flat-square&labelColor=0f172a" alt="218 Badges" />
+    <img src="https://img.shields.io/badge/Updates-Daily-0d9488?style=flat-square&labelColor=0f172a" alt="Daily Updates" />
+    <img src="https://img.shields.io/badge/MIX_Hub-Experimental-db2777?style=flat-square&logo=ffmpeg&logoColor=white&labelColor=0f172a" alt="MIX Hub Experimental" />
+    <img src="https://img.shields.io/badge/Torrents-None-16a34a?style=flat-square&labelColor=0f172a" alt="Zero Torrents" />
+  </p>
+
+  <p>
+    <a href="https://github.com/0mamiis/lanettirr/releases/latest">
+      <img src="https://img.shields.io/github/v/release/0mamiis/lanettirr?style=for-the-badge&logo=rocket&logoColor=white&label=Release&color=16a34a&labelColor=14532d" alt="Latest Release" />
+    </a>
+    <a href="https://github.com/0mamiis/lanettirr/archive/refs/heads/main.zip">
+      <img src="https://img.shields.io/badge/Download_ZIP-0284c7?style=for-the-badge&logo=files&logoColor=white" alt="Download ZIP" />
+    </a>
+    <a href="#quick-start">
+      <img src="https://img.shields.io/badge/Quick_Start-d97706?style=for-the-badge&logo=lightning&logoColor=white" alt="Quick Start" />
+    </a>
+    <a href="#client-setup">
+      <img src="https://img.shields.io/badge/Client_Setup-7c3aed?style=for-the-badge&logo=vlcmediaplayer&logoColor=white" alt="Client Setup" />
+    </a>
+    <a href="https://discord.gg/FSAVeeGHe">
+      <img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" />
+    </a>
+    <a href="CONTRIBUTING.md">
+      <img src="https://img.shields.io/badge/Contributing-334155?style=for-the-badge&logo=github&logoColor=white" alt="Contributing" />
+    </a>
+  </p>
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/nuvio-streams.png" alt="Lanettirr Streams in Nuvio" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/configure-panel.png" alt="Lanettirr Web Config Panel" width="100%" />
+</p>
+
+## Quick Start
+
+![Windows](https://img.shields.io/badge/Windows-0284c7?style=for-the-badge)
+
+1. Download via [**Download ZIP**](https://github.com/0mamiis/lanettirr/archive/refs/heads/main.zip) or `git clone` and extract.
+2. Run `install.bat` → then `start.bat`.
+
+![Android Termux](https://img.shields.io/badge/Android_Termux-16a34a?style=for-the-badge&logo=android&logoColor=white)
+
+1. Install [Termux](https://f-droid.org/packages/com.termux/) and [Termux:Widget](https://f-droid.org/packages/com.termux.widget/) from F-Droid.
+2. Open **Termux** and update packages first (whenever output pauses to ask for confirmation, type `Y` and press **Enter**):
+
+   ```bash
+   apt update && apt full-upgrade
+   ```
+
+3. Run the installer:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/0mamiis/lanettirr/main/termux-install.sh | bash
+   ```
+
+4. When prompted at the end of installation, tap **Allow** on the battery optimization / background permission dialog.
+5. Open Android **Settings → Apps**, search for **Termux**, and enable **Display over other apps** (required for Termux:Widget shortcuts).
+6. Open your phone's **Widgets** menu, search for **Termux**, and place the **Termux:Widget** list widget on your home screen.
+7. Tap **Lanettirr-Start** to start the bridge, **Lanettirr-Config** to open the config panel, **Lanettirr-Stop** to stop it, or **Lanettirr-Update** whenever you want to update manually.
+
+## Client Setup
+
+Open `http://127.0.0.1:17410/configure` (or tap **Lanettirr-Config** in the Android widget) to pick languages and save.
+
+| Endpoint | URL |
+| :--- | :--- |
+| **Web Config Panel** | `http://127.0.0.1:17410/configure` |
+| **Nuvio Plugins Repo** | `http://127.0.0.1:17410/saved/nuvio-repo/manifest.json` |
+| **Nuvio Fusion Badges** | `http://127.0.0.1:17410/badges.json` |
+| **CloudStream (CS3) Repo** | `http://127.0.0.1:17410/saved/cs3/repo.json` |
+| **Stremio Manifest** | `http://127.0.0.1:17410/saved/manifest.json` |
+| **Health Check** | `http://127.0.0.1:17410/health` |
+
+![Nuvio](https://img.shields.io/badge/Nuvio-7c3aed?style=for-the-badge&logo=vlcmediaplayer&logoColor=white)
+
+1. **Settings → Media → Content & Discovery → Plugins** → add `http://127.0.0.1:17410/saved/nuvio-repo/manifest.json`
+2. Enable **Group plugin providers by repository**
+3. **Appearance → Layout → Streams → Fusion Badges URL** → `http://127.0.0.1:17410/badges.json`
+
+![CloudStream CS3](https://img.shields.io/badge/CloudStream_CS3-d97706?style=for-the-badge&logo=kotlin&logoColor=white)
+
+1. **Settings → Extensions → Add repository** → add `http://127.0.0.1:17410/saved/cs3/repo.json`
+2. Install **Lanettirr**
+
+![Stremio](https://img.shields.io/badge/Stremio-6366f1?style=for-the-badge&logo=stremio&logoColor=white)
+
+Add `http://127.0.0.1:17410/saved/manifest.json`
+
+## Commands
+
+| Action | Windows | Android (Termux) / Linux |
+| :--- | :--- | :--- |
+| **Start** | `start.bat` | `lanettirr-start`, `./start.sh`, or `Lanettirr-Start` widget |
+| **Stop** | `stop.bat` | `lanettirr-stop`, `./stop.sh`, or `Lanettirr-Stop` widget |
+| **Config UI** | `configure.bat` | `lanettirr-config` or `Lanettirr-Config` widget |
+| **Update** | `update.bat` or UI **Update** button | `lanettirr-update`, `./update.sh`, `Lanettirr-Update` widget, or UI **Update** button |
+
+<details>
+<summary>Optional: Remote access via Cloudflare Tunnel</summary>
+
+1. Copy `.env.example` to `.env` and set `ENABLE_TUNNEL=1`.
+2. Install `cloudflared` (Windows: `winget install Cloudflare.cloudflared`) and restart with `start.bat`.
+3. Read the generated URL from `.runtime/tunnel-url.txt`. All endpoints work over the tunnel URL.
+
+</details>
+
+<details>
+<summary>Troubleshooting</summary>
+
+- **No streams showing**: Check `http://127.0.0.1:17410/health`. After config changes or updates, restart services (`stop.bat` then `start.bat`) and refresh plugins.
+- **Missing Mbps or codec badges**: Make sure `ffprobe` is installed (re-run `install.bat`, or set `FFPROBE_PATH` / `MEGA_FFPROBE` in `.env`).
+- **Port conflict (`7100` or `17410`)**: Run `stop.bat` (or `./stop.sh`) first to clear leftover processes, then start again.
+- **Reinstalled Termux on Android**: Reboot your phone once before starting Lanettirr so leftover background processes from the previous Termux install release their ports, then tap `Lanettirr-Start`.
+- **Incomplete setup**: Re-run `install.bat` (or the Termux install command); it skips existing files and installs anything missing.
+
+</details>
+
+## Community & Support
+
+<p>
+  <a href="https://discord.gg/FSAVeeGHe"><img src="https://img.shields.io/badge/Discord-discord.gg%2FFSAVeeGHe-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=4338ca" alt="Discord" /></a>
+  <a href="https://github.com/0mamiis/lanettirr/releases/latest"><img src="https://img.shields.io/github/v/release/0mamiis/lanettirr?style=for-the-badge&logo=rocket&logoColor=white&label=Release&color=16a34a&labelColor=14532d" alt="Releases" /></a>
+  <a href="https://github.com/0mamiis/lanettirr"><img src="https://img.shields.io/github/stars/0mamiis/lanettirr?style=for-the-badge&logo=github&logoColor=white&color=eab308&labelColor=1e293b" alt="GitHub Stars" /></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Contributing-Guide-334155?style=for-the-badge&logo=github&logoColor=white&labelColor=0f172a" alt="Contributing" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/0mamiis/lanettirr?style=for-the-badge&logo=gnu&logoColor=white&color=475569&labelColor=1e293b" alt="GPL-3.0 License" /></a>
+</p>
+
+<details>
+<summary>Support via USDT</summary>
+
+| Network | Address |
+| :--- | :--- |
+| **X Layer** | `XKOde2f6fbcdace36d5ceebdf545e992d3036269259` |
+| **Tron (TRC20)** | `TNxCAUc1EJvRvAmEAVK5iAKrJBXp6MuJsA` |
+
+</details>
+
+<details>
+<summary>Star History</summary>
+
+<br />
+
+<a href="https://www.star-history.com/#0mamiis/lanettirr&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=0mamiis/lanettirr&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=0mamiis/lanettirr&type=Date&theme=light" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=0mamiis/lanettirr&type=Date&theme=light" />
+  </picture>
+</a>
+
+</details>
