@@ -1,0 +1,1 @@
+# Lanettirr Controller ProGuard rules
