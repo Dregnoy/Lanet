@@ -31,30 +31,29 @@ jobs:
         working-directory: mega-bridge
         run: npm ci --omit=dev || npm install --omit=dev
 
-      - name: Download nodejs-mobile Android prebuilt binaries
+      - name: Download nodejs-mobile Android prebuilt binaries (arm64-v8a)
         run: |
           mkdir -p android-app/app/libnode
           curl -fsSL -o /tmp/nodejs-mobile.zip \
             https://github.com/nodejs-mobile/nodejs-mobile/releases/download/v18.20.4/nodejs-mobile-v18.20.4-android.zip
           unzip -q /tmp/nodejs-mobile.zip -d android-app/app/libnode
+          rm -rf android-app/app/libnode/bin/armeabi-v7a android-app/app/libnode/bin/x86_64 android-app/app/libnode/bin/x86
 
-      - name: Download FFmpeg & ffprobe Android binaries
+      - name: Download FFmpeg & ffprobe Android binaries (arm64-v8a)
         run: |
-          for ABI in arm64-v8a armeabi-v7a; do
-            mkdir -p "/tmp/ff-$ABI" "android-app/app/src/main/jniLibs/$ABI"
-            curl -fsSL -o "/tmp/ff-$ABI.zip" \
-              "https://github.com/husen-hn/ffmpeg-android-binary/releases/download/v2.0.0/${ABI}.zip"
-            unzip -q "/tmp/ff-$ABI.zip" -d "/tmp/ff-$ABI"
-            FFMPEG_BIN="$(find "/tmp/ff-$ABI" -type f -name 'ffmpeg' | head -n 1)"
-            FFPROBE_BIN="$(find "/tmp/ff-$ABI" -type f -name 'ffprobe' | head -n 1)"
-            [ -n "$FFMPEG_BIN" ] && cp "$FFMPEG_BIN" "android-app/app/src/main/jniLibs/$ABI/libffmpeg.so"
-            [ -n "$FFPROBE_BIN" ] && cp "$FFPROBE_BIN" "android-app/app/src/main/jniLibs/$ABI/libffprobe.so"
-            find "/tmp/ff-$ABI" -type f -name '*.so*' -exec cp {} "android-app/app/src/main/jniLibs/$ABI/" \; || true
-          done
+          mkdir -p /tmp/ff-arm64 android-app/app/src/main/jniLibs/arm64-v8a
+          curl -fsSL -o /tmp/ff-arm64.zip \
+            "https://github.com/husen-hn/ffmpeg-android-binary/releases/download/v2.0.0/arm64-v8a.zip"
+          unzip -q /tmp/ff-arm64.zip -d /tmp/ff-arm64
+          FFMPEG_BIN="$(find /tmp/ff-arm64 -type f -name 'ffmpeg' | head -n 1)"
+          FFPROBE_BIN="$(find /tmp/ff-arm64 -type f -name 'ffprobe' | head -n 1)"
+          [ -n "$FFMPEG_BIN" ] && cp "$FFMPEG_BIN" "android-app/app/src/main/jniLibs/arm64-v8a/libffmpeg.so"
+          [ -n "$FFPROBE_BIN" ] && cp "$FFPROBE_BIN" "android-app/app/src/main/jniLibs/arm64-v8a/libffprobe.so"
+          find /tmp/ff-arm64 -type f -name '*.so*' -exec cp {} "android-app/app/src/main/jniLibs/arm64-v8a/" \; || true
 
-      - name: Download OpenJDK JRE 17 for Android (arm64)
+      - name: Download OpenJDK JRE 17 for Android (arm64-v8a)
         run: |
-          mkdir -p /tmp/jre17 "android-app/app/src/main/assets/jre17" "android-app/app/src/main/jniLibs/arm64-v8a"
+          mkdir -p /tmp/jre17 android-app/app/src/main/assets/jre17 android-app/app/src/main/jniLibs/arm64-v8a
           curl -fsSL -o /tmp/jre17.tar.xz \
             "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre17-ca01427/jre17-arm64-20220817-release.tar.xz"
           tar -xJf /tmp/jre17.tar.xz -C /tmp/jre17
@@ -62,6 +61,11 @@ jobs:
           JRE_ROOT="$(dirname "$(dirname "$JAVA_BIN")")"
           cp -r "$JRE_ROOT"/. "android-app/app/src/main/assets/jre17/"
           cp "$JAVA_BIN" "android-app/app/src/main/jniLibs/arm64-v8a/libcsjava.so"
+          rm -rf android-app/app/src/main/assets/jre17/man \
+                 android-app/app/src/main/assets/jre17/legal \
+                 android-app/app/src/main/assets/jre17/include \
+                 android-app/app/src/main/assets/jre17/demo \
+                 android-app/app/src/main/assets/jre17/bin
 
       - name: Stage Lanettirr services into Android assets
         run: |
@@ -73,20 +77,22 @@ jobs:
           rm -rf "$DEST/trhub/speed.json" "$DEST/trhub/provstat.json" "$DEST/trhub/hub.log" \
                  "$DEST/kraptor-bridge/cache" "$DEST/kraptor-bridge/tx" \
                  "$DEST/mega-bridge/saved-config.json" "$DEST/mega-bridge/blacklist.json" \
-                 "$DEST/cs-host/cache" "$DEST/cs-host/host.log" "$DEST/cs-host"/*.cs3 "$DEST/cs-host"/*.jar
+                 "$DEST/cs-host/cache" "$DEST/cs-host/host.log" "$DEST/cs-host"/*.cs3 "$DEST/cs-host"/*.jar \
+                 "$DEST/cs-host/src" "$DEST/cs-host/run-host.cmd" "$DEST/cs-host/tools/dex-tools-v2.4"/*.bat
+          find "$DEST/mega-bridge/node_modules" -type f \( -name '*.md' -o -name '*.map' -o -name '*.ts' \) -delete || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Build Standalone Debug APK
+      - name: Build Standalone Release APK
         working-directory: android-app
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleRelease --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Lanettirr-Standalone-APK
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          path: android-app/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
