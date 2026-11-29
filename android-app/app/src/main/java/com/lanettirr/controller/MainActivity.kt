@@ -26,6 +26,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -41,13 +42,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var configWebView: WebView
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
+    private lateinit var logText: TextView
     private lateinit var linksContainer: LinearLayout
     private lateinit var editPort: EditText
 
     private val pollRunnable = object : Runnable {
         override fun run() {
             checkHealth()
-            mainHandler.postDelayed(this, 3500L)
+            mainHandler.postDelayed(this, 2000L)
         }
     }
 
@@ -60,6 +62,7 @@ class MainActivity : AppCompatActivity() {
         configWebView = findViewById(R.id.configWebView)
         statusDot = findViewById(R.id.statusDot)
         statusText = findViewById(R.id.statusText)
+        logText = findViewById(R.id.logText)
         linksContainer = findViewById(R.id.linksContainer)
         editPort = findViewById(R.id.editPort)
 
@@ -136,7 +139,7 @@ class MainActivity : AppCompatActivity() {
             putExtra(LanettirrNodeService.EXTRA_PORT, getPort())
         }
         ContextCompat.startForegroundService(this, intent)
-        mainHandler.postDelayed({ checkHealth() }, 2500L)
+        mainHandler.postDelayed({ checkHealth() }, 1000L)
     }
 
     private fun stopEmbeddedServer() {
@@ -148,13 +151,22 @@ class MainActivity : AppCompatActivity() {
         statusText.text = getString(R.string.status_offline)
     }
 
+    private fun readTail(file: File, maxLines: Int = 8): List<String> {
+        return try {
+            if (!file.exists()) emptyList()
+            else file.readLines().takeLast(maxLines)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
     private fun checkHealth() {
         val port = getPort()
         executor.execute {
             val online = try {
                 val conn = (URL("http://127.0.0.1:$port/health").openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 1500
-                    readTimeout = 1500
+                    connectTimeout = 1000
+                    readTimeout = 1000
                     requestMethod = "GET"
                 }
                 val code = conn.responseCode
@@ -163,10 +175,35 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 false
             }
+
+            val svcState = try {
+                val f = File(filesDir, "service-state.txt")
+                if (f.exists()) f.readText().trim() else ""
+            } catch (_: Exception) {
+                ""
+            }
+
+            val logs = (readTail(File(filesDir, "service.log"), 6) +
+                readTail(File(filesDir, "lanettirr/.runtime/logs/android-node.log"), 6))
+                .joinToString("\n")
+
             mainHandler.post {
+                logText.text = logs.ifBlank { getString(R.string.logs_empty) }
                 if (online) {
                     statusDot.setBackgroundColor(Color.parseColor("#22C55E"))
                     statusText.text = getString(R.string.status_online, port)
+                } else if (svcState == "EXTRACTING") {
+                    statusDot.setBackgroundColor(Color.parseColor("#F59E0B"))
+                    statusText.text = getString(R.string.status_extracting)
+                } else if (svcState == "STARTING_CSHOST") {
+                    statusDot.setBackgroundColor(Color.parseColor("#F59E0B"))
+                    statusText.text = getString(R.string.status_starting_cshost)
+                } else if (svcState == "STARTING_NODE") {
+                    statusDot.setBackgroundColor(Color.parseColor("#F59E0B"))
+                    statusText.text = getString(R.string.status_starting_node)
+                } else if (svcState.startsWith("ERROR:")) {
+                    statusDot.setBackgroundColor(Color.parseColor("#EF4444"))
+                    statusText.text = svcState.removePrefix("ERROR:")
                 } else {
                     statusDot.setBackgroundColor(Color.parseColor("#EF4444"))
                     statusText.text = getString(R.string.status_offline)

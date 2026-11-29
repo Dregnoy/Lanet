@@ -23,7 +23,7 @@ class LanettirrNodeService : Service() {
         const val EXTRA_PORT = "port"
         private const val CHANNEL_ID = "lanettirr_node_channel"
         private const val NOTIF_ID = 17410
-        private const val ASSET_VERSION = "2.1.9-2"
+        private const val ASSET_VERSION = "2.1.9-3"
     }
 
     @Volatile
@@ -33,8 +33,26 @@ class LanettirrNodeService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private fun writeState(state: String) {
+        try {
+            File(filesDir, "service-state.txt").writeText(state)
+        } catch (_: Throwable) {}
+    }
+
+    private fun appendLog(msg: String) {
+        try {
+            val f = File(filesDir, "service.log")
+            if (f.exists() && f.length() > 128_000) {
+                f.writeText("")
+            }
+            f.appendText("${System.currentTimeMillis()}: $msg\n")
+        } catch (_: Throwable) {}
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            writeState("STOPPED")
+            appendLog("Durdurma komutu alındı.")
             try { csHostProcess?.destroyForcibly() } catch (_: Throwable) {}
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -49,18 +67,31 @@ class LanettirrNodeService : Service() {
             started = true
             Thread {
                 try {
+                    writeState("EXTRACTING")
+                    appendLog("Dosyalar hazırlanıyor (ilk açılış biraz sürebilir)...")
                     val appDir = prepareAssets("lanettirr", preserveUserConfig = true)
                     val jreDir = prepareAssets("jre17", preserveUserConfig = false)
+
+                    writeState("STARTING_CSHOST")
+                    appendLog("cs-host başlatılıyor...")
                     startCsHostIfAvailable(appDir, jreDir)
 
                     val nativeDir = applicationInfo.nativeLibraryDir
                     val ffmpegPath = File(nativeDir, "libffmpeg.so").takeIf { it.exists() }?.absolutePath ?: ""
                     val ffprobePath = File(nativeDir, "libffprobe.so").takeIf { it.exists() }?.absolutePath ?: ""
                     val bootstrap = File(appDir, "android-bootstrap.mjs")
-                    NodeBridge.startNodeWithArguments(
+
+                    writeState("STARTING_NODE")
+                    appendLog("Node.js başlatılıyor (port=$port, ffprobe=${ffprobePath.isNotEmpty()})...")
+                    val code = NodeBridge.startNodeWithArguments(
                         arrayOf("node", bootstrap.absolutePath, port.toString(), ffmpegPath, ffprobePath)
                     )
-                } catch (_: Throwable) {
+                    appendLog("Node.js çıkış kodu: $code")
+                    writeState("ERROR:Node.js çıkış kodu $code")
+                } catch (t: Throwable) {
+                    val err = "${t.javaClass.simpleName}: ${t.message ?: "bilinmeyen hata"}"
+                    appendLog("HATA: $err")
+                    writeState("ERROR:$err")
                 } finally {
                     try { csHostProcess?.destroyForcibly() } catch (_: Throwable) {}
                     stopSelf()
@@ -76,6 +107,7 @@ class LanettirrNodeService : Service() {
         val javaBin = File(nativeDir, "libcsjava.so")
         val csDir = File(appDir, "cs-host")
         if (!javaBin.exists() || !jreDir.exists() || !File(csDir, "lib/cs-app.jar").exists()) {
+            appendLog("cs-host atlandı (javaBin=${javaBin.exists()}, jre=${jreDir.exists()})")
             return
         }
         try {
@@ -133,7 +165,9 @@ class LanettirrNodeService : Service() {
             pb.redirectErrorStream(true)
             pb.redirectOutput(ProcessBuilder.Redirect.appendTo(logFile))
             csHostProcess = pb.start()
-        } catch (_: Throwable) {
+            appendLog("cs-host başlatıldı.")
+        } catch (t: Throwable) {
+            appendLog("cs-host başlatma hatası: ${t.message}")
         }
     }
 
@@ -183,12 +217,12 @@ class LanettirrNodeService : Service() {
             return targetRoot
         }
         targetRoot.mkdirs()
-        copyAssetFolder(assetFolder, targetRoot, preserveUserConfig)
+        copyAssetFolder(assetFolder, targetRoot, preserveUserConfig, ByteArray(32768))
         marker.writeText(ASSET_VERSION)
         return targetRoot
     }
 
-    private fun copyAssetFolder(assetPath: String, destDir: File, preserveUserConfig: Boolean) {
+    private fun copyAssetFolder(assetPath: String, destDir: File, preserveUserConfig: Boolean, buf: ByteArray) {
         val list = assets.list(assetPath) ?: return
         if (list.isEmpty()) {
             val preserve = preserveUserConfig &&
@@ -198,14 +232,17 @@ class LanettirrNodeService : Service() {
             destDir.parentFile?.mkdirs()
             assets.open(assetPath).use { input ->
                 FileOutputStream(destDir).use { out ->
-                    input.copyTo(out)
+                    var read: Int
+                    while (input.read(buf).also { read = it } != -1) {
+                        out.write(buf, 0, read)
+                    }
                 }
             }
             return
         }
         destDir.mkdirs()
         for (item in list) {
-            copyAssetFolder("$assetPath/$item", File(destDir, item), preserveUserConfig)
+            copyAssetFolder("$assetPath/$item", File(destDir, item), preserveUserConfig, buf)
         }
     }
 }

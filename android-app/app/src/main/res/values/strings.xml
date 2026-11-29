@@ -4,6 +4,9 @@
 
     <string name="status_checking">Durum kontrol ediliyor…</string>
     <string name="status_starting">Dahili sunucu başlatılıyor…</string>
+    <string name="status_extracting">Dosyalar hazırlanıyor (ilk açılış 15-30 sn sürebilir)…</string>
+    <string name="status_starting_cshost">cs-host (Java) başlatılıyor…</string>
+    <string name="status_starting_node">Node.js servisleri başlatılıyor…</string>
     <string name="status_online">Çalışıyor (127.0.0.1:%1$d)</string>
     <string name="status_offline">Kapalı</string>
 
@@ -25,6 +28,9 @@
     <string name="btn_save_port">Kaydet</string>
     <string name="port_saved">Port kaydedildi: %1$d</string>
     <string name="port_invalid">Geçerli bir port girin (1-65535)</string>
+
+    <string name="section_logs">Servis Günlüğü</string>
+    <string name="logs_empty">Henüz günlük kaydı yok.</string>
 
     <string name="section_info">Bilgi</string>
     <string name="info_note">Bu uygulama dahili Node.js, FFmpeg/ffprobe ve OpenJDK 17 (cs-host) motorlarını kendi içinde barındırır; Termux gerektirmez. Başlat düğmesine bastıktan sonra yukarıdaki adresleri Nuvio, Stremio veya CloudStream uygulamasına ekleyebilirsiniz.</string>
