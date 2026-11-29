@@ -56,7 +56,7 @@ jobs:
         run: |
           mkdir -p /tmp/jre17 "android-app/app/src/main/assets/jre17" "android-app/app/src/main/jniLibs/arm64-v8a"
           curl -fsSL -o /tmp/jre17.tar.xz \
-            "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre17-20220817/jre17-arm64-20220817-release.tar.xz"
+            "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre17-ca01427/jre17-arm64-20220817-release.tar.xz"
           tar -xJf /tmp/jre17.tar.xz -C /tmp/jre17
           JAVA_BIN="$(find /tmp/jre17 -type f -path '*/bin/java' | head -n 1)"
           JRE_ROOT="$(dirname "$(dirname "$JAVA_BIN")")"
