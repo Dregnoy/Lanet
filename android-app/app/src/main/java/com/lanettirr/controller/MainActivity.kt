@@ -1,10 +1,14 @@
 package com.lanettirr.controller
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -19,6 +23,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import java.net.HttpURLConnection
 import java.net.URL
@@ -41,7 +47,7 @@ class MainActivity : AppCompatActivity() {
     private val pollRunnable = object : Runnable {
         override fun run() {
             checkHealth()
-            mainHandler.postDelayed(this, 5000L)
+            mainHandler.postDelayed(this, 3500L)
         }
     }
 
@@ -60,18 +66,11 @@ class MainActivity : AppCompatActivity() {
         editPort.setText(getPort().toString())
         setupWebView()
         renderLinks()
+        requestNotificationPermissionIfNeeded()
 
-        findViewById<MaterialButton>(R.id.btnStart).setOnClickListener { sendTermuxAction(TermuxBridge.Action.START) }
-        findViewById<MaterialButton>(R.id.btnStop).setOnClickListener { sendTermuxAction(TermuxBridge.Action.STOP) }
-        findViewById<MaterialButton>(R.id.btnUpdate).setOnClickListener { sendTermuxAction(TermuxBridge.Action.UPDATE) }
+        findViewById<MaterialButton>(R.id.btnStart).setOnClickListener { startEmbeddedServer() }
+        findViewById<MaterialButton>(R.id.btnStop).setOnClickListener { stopEmbeddedServer() }
         findViewById<MaterialButton>(R.id.btnRefresh).setOnClickListener { checkHealth() }
-
-        findViewById<MaterialButton>(R.id.btnOpenTermux).setOnClickListener {
-            if (!TermuxBridge.openTermux(this)) {
-                toast(getString(R.string.termux_not_installed))
-            }
-        }
-
         findViewById<MaterialButton>(R.id.btnOpenConfig).setOnClickListener { openConfigPanel() }
         findViewById<MaterialButton>(R.id.btnCloseConfig).setOnClickListener { closeConfigPanel() }
 
@@ -85,11 +84,6 @@ class MainActivity : AppCompatActivity() {
             renderLinks()
             checkHealth()
             toast(getString(R.string.port_saved, parsed))
-        }
-
-        findViewById<MaterialButton>(R.id.btnCopyProp).setOnClickListener {
-            val cmd = "mkdir -p ~/.termux && grep -qxF 'allow-external-apps=true' ~/.termux/termux.properties 2>/dev/null || echo 'allow-external-apps=true' >> ~/.termux/termux.properties && termux-reload-settings"
-            copyToClipboard("Termux ayar komutu", cmd)
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -123,30 +117,39 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+            }
+        }
+    }
+
     private fun getPort(): Int = prefs.getInt("port", 17410)
 
-    private fun sendTermuxAction(action: TermuxBridge.Action) {
-        if (!TermuxBridge.isTermuxInstalled(this)) {
-            toast(getString(R.string.termux_not_installed))
-            return
+    private fun startEmbeddedServer() {
+        statusDot.setBackgroundColor(Color.parseColor("#F59E0B"))
+        statusText.text = getString(R.string.status_starting)
+        val intent = Intent(this, LanettirrNodeService::class.java).apply {
+            action = LanettirrNodeService.ACTION_START
+            putExtra(LanettirrNodeService.EXTRA_PORT, getPort())
         }
-        TermuxBridge.runAction(this, action)
-            .onSuccess {
-                toast(getString(R.string.cmd_sent, action.label))
-                mainHandler.postDelayed({ checkHealth() }, 2500L)
-            }
-            .onFailure { err ->
-                toast(getString(R.string.cmd_failed, err.localizedMessage ?: "bilinmeyen hata"))
-            }
+        ContextCompat.startForegroundService(this, intent)
+        mainHandler.postDelayed({ checkHealth() }, 2500L)
+    }
+
+    private fun stopEmbeddedServer() {
+        val intent = Intent(this, LanettirrNodeService::class.java).apply {
+            action = LanettirrNodeService.ACTION_STOP
+        }
+        startService(intent)
+        statusDot.setBackgroundColor(Color.parseColor("#EF4444"))
+        statusText.text = getString(R.string.status_offline)
     }
 
     private fun checkHealth() {
         val port = getPort()
-        if (!TermuxBridge.isTermuxInstalled(this)) {
-            statusDot.setBackgroundColor(Color.parseColor("#EF4444"))
-            statusText.text = getString(R.string.status_termux_missing)
-            return
-        }
         executor.execute {
             val online = try {
                 val conn = (URL("http://127.0.0.1:$port/health").openConnection() as HttpURLConnection).apply {
@@ -178,8 +181,8 @@ class MainActivity : AppCompatActivity() {
         val items = listOf(
             getString(R.string.link_nuvio) to "http://127.0.0.1:$port/saved/nuvio-repo/manifest.json",
             getString(R.string.link_badges) to "http://127.0.0.1:$port/badges.json",
-            getString(R.string.link_cs3) to "http://127.0.0.1:$port/saved/cs3/repo.json",
-            getString(R.string.link_stremio) to "http://127.0.0.1:$port/saved/manifest.json"
+            getString(R.string.link_stremio) to "http://127.0.0.1:$port/saved/manifest.json",
+            getString(R.string.link_cs3) to "http://127.0.0.1:$port/saved/cs3/repo.json"
         )
         val inflater = LayoutInflater.from(this)
         for ((title, url) in items) {

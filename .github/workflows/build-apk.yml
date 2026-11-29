@@ -1,4 +1,4 @@
-name: Build Lanettirr Controller APK
+name: Build Lanettirr Standalone APK
 
 on:
   workflow_dispatch:
@@ -22,18 +22,45 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Set up Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install mega-bridge production dependencies
+        working-directory: mega-bridge
+        run: npm ci --omit=dev || npm install --omit=dev
+
+      - name: Download nodejs-mobile Android prebuilt binaries
+        run: |
+          mkdir -p android-app/app/libnode
+          curl -fsSL -o /tmp/nodejs-mobile.zip \
+            https://github.com/nodejs-mobile/nodejs-mobile/releases/download/v18.20.4/nodejs-mobile-v18.20.4-android.zip
+          unzip -q /tmp/nodejs-mobile.zip -d android-app/app/libnode
+
+      - name: Stage Lanettirr services into Android assets
+        run: |
+          DEST="android-app/app/src/main/assets/lanettirr"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          cp android-app/android-bootstrap.mjs "$DEST/android-bootstrap.mjs"
+          cp -r egress kraptor-bridge trhub mega-bridge unified "$DEST/"
+          rm -rf "$DEST/trhub/speed.json" "$DEST/trhub/provstat.json" "$DEST/trhub/hub.log" \
+                 "$DEST/kraptor-bridge/cache" "$DEST/kraptor-bridge/tx" \
+                 "$DEST/mega-bridge/saved-config.json" "$DEST/mega-bridge/blacklist.json"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
+      - name: Build Standalone Debug APK
         working-directory: android-app
         run: gradle assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Lanettirr-Kontrol-APK
+          name: Lanettirr-Standalone-APK
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

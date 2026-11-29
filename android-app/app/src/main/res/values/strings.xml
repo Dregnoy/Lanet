@@ -1,26 +1,23 @@
 <resources>
-    <string name="app_name">Lanettirr Kontrol</string>
-    <string name="subtitle">Termux Köprülü Türkçe Yönetim Paneli</string>
+    <string name="app_name">Lanettirr</string>
+    <string name="subtitle">Dahili Sunuculu Türkçe VOD Köprüsü (Termux Gerektirmez)</string>
 
     <string name="status_checking">Durum kontrol ediliyor…</string>
+    <string name="status_starting">Dahili sunucu başlatılıyor…</string>
     <string name="status_online">Çalışıyor (127.0.0.1:%1$d)</string>
-    <string name="status_offline">Kapalı veya erişilemiyor</string>
-    <string name="status_termux_missing">Termux bulunamadı</string>
+    <string name="status_offline">Kapalı</string>
 
     <string name="btn_start">Başlat</string>
     <string name="btn_stop">Durdur</string>
-    <string name="btn_update">Güncelle</string>
     <string name="btn_refresh">Yenile</string>
-    <string name="btn_open_termux">Termux\'u Aç</string>
     <string name="btn_open_config">Ayar Panelini Aç</string>
     <string name="btn_close_config">Kontrol Paneline Dön</string>
 
-    <string name="section_links">İstemci Bağlantı Adresleri</string>
+    <string name="section_links">İstemci Bağlantı Adresleri (Kopyalamak için dokunun)</string>
     <string name="link_nuvio">Nuvio Repo</string>
     <string name="link_badges">Nuvio Fusion Rozetleri</string>
-    <string name="link_cs3">CloudStream (CS3) Repo</string>
     <string name="link_stremio">Stremio Manifest</string>
-    <string name="btn_copy">Kopyala</string>
+    <string name="link_cs3">CloudStream (CS3) Repo</string>
     <string name="copied_toast">%1$s panoya kopyalandı</string>
 
     <string name="section_port">Yerel Port</string>
@@ -29,11 +26,9 @@
     <string name="port_saved">Port kaydedildi: %1$d</string>
     <string name="port_invalid">Geçerli bir port girin (1-65535)</string>
 
-    <string name="section_setup">Termux Kurulum Notu</string>
-    <string name="setup_note">Tek tıkla Başlat/Durdur/Güncelle için Termux içinde ~/.termux/termux.properties dosyasına allow-external-apps=true ekleyin ve Lanettirr kurulumunu tamamlayın.</string>
-    <string name="btn_copy_prop">Ayar Komutunu Kopyala</string>
+    <string name="section_info">Bilgi</string>
+    <string name="info_note">Bu uygulama dahili Node.js motorunu kullanır; Termux gerektirmez. Başlat düğmesine bastıktan sonra yukarıdaki adresleri Nuvio veya Stremio uygulamasına ekleyebilirsiniz.</string>
 
-    <string name="cmd_sent">%1$s komutu Termux\'a gönderildi</string>
-    <string name="cmd_failed">Termux komutu gönderilemedi: %1$s</string>
-    <string name="termux_not_installed">Cihazda Termux (F-Droid) yüklü değil.</string>
+    <string name="notif_channel_name">Lanettirr Arka Plan Servisi</string>
+    <string name="notif_running">Yerel sunucu çalışıyor (127.0.0.1:%1$d)</string>
 </resources>

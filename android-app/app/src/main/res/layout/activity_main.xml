@@ -22,7 +22,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/app_name"
                 android:textColor="#F8FAFC"
-                android:textSize="24sp"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -89,7 +89,7 @@
                             android:id="@+id/btnStart"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:backgroundTint="#16A34A"
                             android:text="@string/btn_start"
@@ -99,45 +99,19 @@
                             android:id="@+id/btnStop"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:backgroundTint="#DC2626"
                             android:text="@string/btn_stop"
                             android:textColor="#FFFFFF" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnUpdate"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:backgroundTint="#0284C7"
-                            android:text="@string/btn_update"
-                            android:textColor="#FFFFFF" />
                     </LinearLayout>
 
-                    <LinearLayout
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnOpenConfig"
+                        style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnOpenConfig"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:text="@string/btn_open_config" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnOpenTermux"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/btn_open_termux" />
-                    </LinearLayout>
+                        android:text="@string/btn_open_config" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -243,7 +217,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/section_setup"
+                        android:text="@string/section_info"
                         android:textColor="#F8FAFC"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -252,17 +226,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="@string/setup_note"
+                        android:text="@string/info_note"
                         android:textColor="#94A3B8"
                         android:textSize="13sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnCopyProp"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="@string/btn_copy_prop" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
